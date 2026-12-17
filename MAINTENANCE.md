@@ -25,9 +25,14 @@ to `_data/log_topics.yml` for a display name or URL alias. Use the slug in
 front matter even when the tag has aliases.
 
 For a project, use one stable tag across its logs. A log can carry tags for
-several projects as well as subject tags. The current project tags are
-`bluedot-project`, `hivemarket`, and `co-monitoring`. The October
-BlueDot course has its own article and study notes.
+several projects as well as subject tags. Tag work on a project with its `research_programme` slug. Use
+`deep-reinforcement-learning` for the RL experiments and write-ups,
+`foundation-models-post-training` for the foundation model study programme,
+and `bluedot-project` for the project sprint after the October course.
+Use `swarm-research` for swarm work generally and add `hivemarket` for
+that specific project. Use `co-monitoring` for the monitoring experiments.
+Keep subject tags such as `game-theory` alongside project tags. Use
+`general` alone for personal updates without a research topic.
 
 On `/log/`, repeated `tag` parameters require all selected tags. For
 example, `/log/?tag=game-theory&tag=bluedot-project` combines a subject and a

@@ -71,6 +71,18 @@
   - nothing
   - literature-review
   - life-changes
+- title: Swarm research
+  slug: swarm-research
+  tags:
+  - swarm-research
+- title: Deep reinforcement learning experiments
+  slug: deep-reinforcement-learning
+  tags:
+  - deep-reinforcement-learning
+- title: Foundation models and post-training
+  slug: foundation-models-post-training
+  tags:
+  - foundation-models-post-training
 - title: BlueDot AI Safety Project
   slug: bluedot-project
   tags:
