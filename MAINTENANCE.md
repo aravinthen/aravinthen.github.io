@@ -13,20 +13,33 @@ styles, navigation and JavaScript require no changes for ordinary publishing.
 layout: log
 title: "Your entry title"
 date: YYYY-MM-DD
-tags: [reinforcement-learning]
+tags: [game-theory, bluedot-project, hivemarket]
 math: true # optional
 ---
 ```
 
-Write your entry beneath the front matter. Choose **one** canonical tag, or **two**
-when another distinct subject is substantially discussed. No duplicate tags.
-The current choices are `reinforcement-learning`, `deep-learning`, `post-training`,
-`ai-safety`, `multi-agent`, `systems`, `mathematics`, and `general`. The authoritative
-list is `_data/log_topics.yml`, not a migration report. Legacy aliases work in
-filter URLs; do not use aliases in new front matter. Search, month archives,
-previous/next links, related entries, timelines and the activity calendar update
-automatically. `math: true` enables MathJax; layouts also detect rendered math
-boundaries. Keep mathematical expressions in the authored body.
+Use a nonempty list of unique lowercase slugs. Separate words with hyphens.
+Add a new topic or project tag directly to a log’s front matter. The tag will
+appear in the filter and get a timeline automatically. Optionally add an entry
+to `_data/log_topics.yml` for a display name or URL alias. Use the slug in
+front matter even when the tag has aliases.
+
+For a project, use one stable tag across its logs. A log can carry tags for
+several projects as well as subject tags. The current project tags are
+`bluedot-project`, `hivemarket`, and `co-monitoring`. The October
+BlueDot course has its own article and study notes.
+
+On `/log/`, repeated `tag` parameters require all selected tags. For
+example, `/log/?tag=game-theory&tag=bluedot-project` combines a subject and a
+project. Use `month=YYYY-MM` and `q` to narrow the results further. Existing
+`?project=ID` links select the corresponding tag.
+
+Jekyll generates a chronological timeline for each tag in use.
+Copy the timeline link from the timelines page to share it. Previous/next links and the activity
+calendar update automatically. Related entries show up to three links,
+starting with an optional `related: ['2026-11-16']` list, then recent entries
+sharing a project tag, then recent entries sharing any other tag.
+`math: true` enables MathJax. Layouts also detect rendered math boundaries.
 
 **Technical note:** create `_posts/technical/YYYY-MM-DD-slug.md`:
 
@@ -46,26 +59,22 @@ for an independent note. An unmatched identifier also appears independently, but
 usually indicates a spelling error. The Research index and programme breadcrumbs
 update automatically; no manually maintained list is needed.
 
-**Research project:** create `_posts/projects/YYYY-MM-DD-slug.md`:
+**Research project:** Create `_posts/projects/YYYY-MM-DD-slug.md`:
 
 ```yaml
 ---
 title: "Your programme title"
 category: projects
-research_programme: your-unique-programme-id
-# Optional author-supplied metadata:
-# repository: https://github.com/OWNER/REPOSITORY
-# status: "Your status"
-# topics: [your-topic]
-# summary: "Your own description"
+research_programme: your-project-tag
 ---
 ```
 
-Use a unique programme identifier on the project and reuse it on associated
-technical notes. Programme notes are indexed automatically. Existing authored
-links are not repeated in generated project navigation. Without your `summary`,
-the Research index uses a visibly truncated, unchanged extract. Never generate
-summaries as part of publishing.
+Use the same slug in the project article’s `research_programme`, in associated
+technical notes, and in the `tags` of relevant daily logs. Matching logs and
+technical notes appear before the article body. Add your overview in the
+Markdown body when it is ready. Set `published: false` if you want to keep
+the entire page out of the build. The Research index lists published projects
+together. Add an optional `repository` URL to link to the implementation.
 
 **Literature review:** create `_posts/literature/YYYY-MM-DD-slug.md`:
 
@@ -128,7 +137,7 @@ ignored by Git and is never content to commit. `bundle exec jekyll build` and
 | Command | Purpose |
 | --- | --- |
 | `make build` | GitHub Pages-compatible local Jekyll build |
-| `make check` | Build plus fast current-content, YAML, tags, indexes, relationships, links, search and navigation checks |
+| `make check` | Build plus fast current-content, YAML, tags and project associations, indexes, timelines, relationships, links, search and navigation checks |
 | `make serve` | Local development server with regeneration |
 | `make test-growth` | Disposable additions/edits, including expanded taxonomy, built and checked |
 | `make test` | Fast checks, growth scenarios and normal desktop/mobile browser regressions |
@@ -170,7 +179,7 @@ source/image when intentionally validating another checkout or production image.
 
 ## Deployment and failures
 
-Push approved content to `main` using your usual GitHub workflow. This repository
+Push approved content to `main` using your usual GitHub workflow. The validation workflow runs `make check` on pushes and pull requests. This repository
 contains no custom deployment workflow under `.github/workflows/`; deployment is
 managed by the configured GitHub Pages workflow. The previously diagnosed run uses
 `actions/jekyll-build-pages@v1` (image v1.0.13). Keep the existing Pages settings.
@@ -188,7 +197,7 @@ to `/research/`; individual article URLs remain independent.
 | Problem | Check |
 | --- | --- |
 | Invalid YAML | Opening/closing `---`, spaces instead of tabs, quote titles containing colons, no duplicate keys; error includes the source filename |
-| Tag error | Use one or two unique slugs from `_data/log_topics.yml`; new topics go there with matching `slug`/`tags` and non-conflicting optional `aliases` |
+| Tag error | Use unique lowercase slugs. Optionally add a display label in `_data/log_topics.yml` with matching `slug`/`tags` and non-conflicting `aliases` |
 | Missing programme association | Project and note need identical `research_programme`; project IDs must be unique |
 | Missing series/navigation | Check exact `series` spelling or the existing URL key in `_data/writing.yml` |
 | Broken internal link | Match the generated URL and heading fragment; do not rename old slugs casually |

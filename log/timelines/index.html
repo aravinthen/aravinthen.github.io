@@ -5,60 +5,33 @@ title: Research timelines
 
 <section class="log-timelines">
   <h1>Research timelines</h1>
-  <p>Follow research topics from their earliest tagged entries to the present. These timelines are assembled automatically from logbook tags; new entries appear without maintaining another archive.</p>
+  <p>Follow research projects and topics from their earliest log entries to the present.</p>
   <p><a href="{{ '/log/' | relative_url }}">← Back to the logbook</a></p>
 
   {% assign logs = site.log | sort: 'date' %}
-  {% assign topic_index = 0 %}
-  <nav class="log-timeline-menu" aria-label="Research topics">
-    {% for topic in site.data.log_topics %}
-      {% assign topic_count = 0 %}
-      {% for entry in logs %}
-        {% assign matching = false %}
-        {% for topic_tag in topic.tags %}
-          {% if entry.tags contains topic_tag %}{% assign matching = true %}{% endif %}
-        {% endfor %}
-        {% if matching %}{% assign topic_count = topic_count | plus: 1 %}{% endif %}
-      {% endfor %}
-      {% if topic_count > 0 %}<a href="#{{ topic.slug }}">{{ topic.title }} ({{ topic_count }})</a>{% endif %}
+  {% assign tags = '' | split: ',' %}
+  {% for entry in logs %}{% assign tags = tags | concat: entry.tags | uniq %}{% endfor %}
+  {% assign tags = tags | sort %}
+  <nav class="log-timeline-menu" aria-label="Tags">
+    {% for tag in tags %}
+      {% assign tagged_logs = logs | where_exp: 'entry', 'entry.tags contains tag' %}
+      {% assign topic = site.data.log_topics | where: 'slug', tag | first %}
+      <a href="#{% unless topic %}tag:{% endunless %}{{ tag }}">{{ topic.title | default: tag | escape }} ({{ tagged_logs.size }})</a>
     {% endfor %}
   </nav>
 
-  {% for topic in site.data.log_topics %}
-    {% assign topic_count = 0 %}
-    {% for entry in logs %}
-      {% assign matching = false %}
-      {% for topic_tag in topic.tags %}
-        {% if entry.tags contains topic_tag %}{% assign matching = true %}{% endif %}
-      {% endfor %}
-      {% if matching %}{% assign topic_count = topic_count | plus: 1 %}{% endif %}
-    {% endfor %}
-    {% if topic_count > 0 %}
-    <details class="log-timeline-topic" id="{{ topic.slug }}" {% if topic_index == 0 %}open{% endif %}>
-      <summary>{{ topic.title }} <span class="log-timeline-count">({{ topic_count }} entries)</span></summary>
-      <p class="log-timeline-links">
-        {% for topic_tag in topic.tags %}
-          <a href="{{ '/log/' | relative_url }}?tag={{ topic_tag | url_encode }}">{{ topic_tag }}</a>
-        {% endfor %}
-      </p>
+  {% for tag in tags %}
+    {% assign tagged_logs = logs | where_exp: 'entry', 'entry.tags contains tag' %}
+    {% assign topic = site.data.log_topics | where: 'slug', tag | first %}
+    <details class="log-timeline-topic" id="{% unless topic %}tag:{% endunless %}{{ tag }}" {% if forloop.first %}open{% endif %}>
+      <summary>{{ topic.title | default: tag | escape }} <span class="log-timeline-count">({{ tagged_logs.size }} entries)</span></summary>
+      <p class="log-timeline-links"><a href="{{ '/log/' | relative_url }}?tag={{ tag | url_encode }}">Filter logbook</a></p>
       <ol class="log-timeline-list">
-        {% for entry in logs %}
-          {% assign matching = false %}
-          {% for topic_tag in topic.tags %}
-            {% if entry.tags contains topic_tag %}{% assign matching = true %}{% endif %}
-          {% endfor %}
-          {% if matching %}
-            <li>
-              <time datetime="{{ entry.date | date: '%Y-%m-%d' }}">{{ entry.date | date: '%d %b %Y' }}</time>
-              <a href="{{ entry.url | relative_url }}">{{ entry.title | default: 'Untitled entry' }}</a>
-              {% if entry.milestone %}<strong class="log-milestone">milestone</strong>{% endif %}
-            </li>
-          {% endif %}
+        {% for entry in tagged_logs %}
+          {% include log-timeline-entry.html entry=entry %}
         {% endfor %}
       </ol>
     </details>
-    {% assign topic_index = topic_index | plus: 1 %}
-    {% endif %}
   {% endfor %}
 
   <section class="log-longform">
@@ -69,10 +42,20 @@ title: Research timelines
 <script>
 (function () {
   function openSelectedTimeline() {
-    var id = decodeURIComponent(window.location.hash.slice(1));
+    var id = window.location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (error) { return; }
     if (!id) return;
-    var section = document.getElementById(id === 'post-training-reasoning' ? 'post-training' : id);
-    if (section && section.tagName === 'DETAILS') section.open = true;
+    var tag = id.replace(/^project-|^tag:/, '');
+    if (id === 'post-training-reasoning') tag = 'post-training';
+    var section = document.getElementById(id);
+    if (!section || section.tagName !== 'DETAILS') {
+      section = document.getElementById('tag:' + tag);
+      if (!section) section = document.getElementById(tag);
+    }
+    if (section && section.tagName === 'DETAILS') {
+      section.open = true;
+      if (section.id !== id) section.scrollIntoView();
+    }
   }
   window.addEventListener('hashchange', openSelectedTimeline);
   openSelectedTimeline();

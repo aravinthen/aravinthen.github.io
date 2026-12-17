@@ -1,0 +1,9 @@
+{% assign post = include.project %}
+{% assign metadata = site.data.writing[post.url] %}
+<section class="research-programme" id="{{ post.research_programme | default: post.slug }}" data-programme="{{ post.research_programme }}">
+  <h3 class="programme-title"><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+  {% include programme-notes.html project=post heading_level=4 collapsible=true %}
+  {% if metadata.related_notes.size > 0 %}
+  <details class="programme-related"><summary>Associated reading</summary><ul>{% for note in metadata.related_notes %}<li><a href="{{ note.url | relative_url }}">{{ note.title }}</a></li>{% endfor %}</ul></details>
+  {% endif %}
+</section>

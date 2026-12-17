@@ -3,7 +3,7 @@ Starts an isolated local server unless --base-url / SITE_URL is supplied.
 """
 from collections import Counter
 import json
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from support import Inventory, args, server, launch, verified_cdn, tree
 
 def browser_checks(source, site, base_url=None):
@@ -66,19 +66,44 @@ def browser_checks(source, site, base_url=None):
             for tag,count in inventory.counts.items():
                 visit(inventory.baseurl+'/log/?'+urlencode({'tag':tag}))
                 visible(count)
-                assert page.locator(f'input[value="{tag}"]').is_checked()
-                assert f'({count})' in page.locator(f'label:has(input[value="{tag}"])').inner_text()
+                assert page.locator(f'#log-tag-filters input[value="{tag}"]').is_checked()
+                assert f'({count})' in page.locator(f'#log-tag-filters label:has(input[value="{tag}"])').inner_text()
                 actual=set(page.locator('.log-item:not([hidden])').evaluate_all('(els)=>els.map(e=>e.dataset.url)'))
                 assert actual=={d.url for d in inventory.logs if tag in d.meta['tags']},tag
             for alias,tag in inventory.aliases.items():
                 if tag not in inventory.counts:continue
                 visit(inventory.baseurl+'/log/?'+urlencode({'tag':alias}));visible(inventory.counts[tag])
-                assert page.locator(f'input[value="{tag}"]').is_checked(),alias
+                assert page.locator(f'#log-tag-filters input[value="{tag}"]').is_checked(),alias
             dual=next((d for d in inventory.logs if len(d.meta['tags'])==2),None)
             if dual:
                 query=urlencode([('tag',t) for t in dual.meta['tags']])
                 visit(inventory.baseurl+'/log/?'+query)
                 visible(sum(set(dual.meta['tags'])<=set(d.meta['tags']) for d in inventory.logs))
+            project=next((p.meta.get('research_programme') for p in inventory.projects if inventory.counts[p.meta.get('research_programme')]),None)
+            assert page.locator('#log-project-filters').count()==0
+            if project:
+                visit(inventory.baseurl+'/log/?'+urlencode({'project':project}))
+                visible(inventory.counts[project])
+                chip=page.locator(f'#log-tag-filters input[value="{project}"]')
+                assert chip.is_checked()
+                sample=next(d for d in inventory.logs if project in d.meta['tags'])
+                month=sample.day[:7]
+                query=sample.meta['tags'][0]
+                params={'tag':list(dict.fromkeys([project,query])),'month':month,'q':query}
+                visit(inventory.baseurl+'/log/?'+urlencode(params,doseq=True))
+                expected=sum(d.day.startswith(month) and set(params['tag'])<=set(d.meta['tags']) for d in inventory.logs)
+                visible(expected)
+                page.locator('#log-clear-filters').click()
+                visible(len(inventory.logs))
+                assert not urlsplit(page.url).query
+                page.go_back()
+                visible(expected)
+                assert chip.is_checked()
+                page.go_forward()
+                visible(len(inventory.logs))
+                visit(inventory.baseurl+f'/log/timelines/#project-{project}')
+                anchor=project if project in inventory.canonical else f'tag:{project}'
+                assert page.locator(f'[id="{anchor}"]').evaluate('(e)=>e.open')
             month_counts=Counter(d.day[:7] for d in inventory.logs)
             visit(inventory.baseurl+'/log/')
             for month,count in month_counts.items():
@@ -111,7 +136,9 @@ def browser_checks(source, site, base_url=None):
                 related=page.locator('.log-related a')
                 assert all(url!=page.url.removeprefix(base) for url in related.evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))'))
             visit(inventory.baseurl+'/log/timelines/')
-            for tag,count in inventory.counts.items():assert page.locator(f'#{tag} .log-timeline-list li').count()==count
+            for tag,count in inventory.counts.items():
+                anchor=tag if tag in inventory.canonical else f'tag:{tag}'
+                assert page.locator(f'[id="{anchor}"] .log-timeline-list li').count()==count
             if 'post-training' in inventory.counts:
                 visit(inventory.baseurl+'/log/timelines/#post-training-reasoning')
                 assert page.locator('#post-training').evaluate('(e)=>e.open')
@@ -128,7 +155,7 @@ def browser_checks(source, site, base_url=None):
                 assert page.locator('.log-item:not([hidden])').count()>0,'title/tag fallback failed'
             assert not errors,errors
         browser.close()
-    print('PASS: current navigation, responsive/focus/font/TOC checks, full text/fallback, all tags and aliases, dual filters, months, calendar, timelines, representative rendering')
+    print('PASS: current navigation, responsive/focus/font/TOC checks, full text/fallback, all tags and aliases, combined filters and history, months, calendar, timelines, representative rendering')
 
 def audit_page(page,file,site,base,baseurl):
     relative=file.relative_to(site).as_posix()
